@@ -1,7 +1,7 @@
 // Next.js API route support: https://nextjs.org/docs/api-routes/introduction
 // Uses the runtime's built-in fetch (global since Node 18) instead of node-fetch.
 import { getSubscription } from "../../lib/paypal";
-import { recordSubscription } from "../../lib/db";
+import { findBySubscriptionId, recordSubscription } from "../../lib/db";
 
 const { API_TOKEN, PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET } = process.env;
 const PAYPAL_PLAN_ID = process.env.PAYPAL_PLAN_ID || process.env.NEXT_PUBLIC_PAYPAL_PLAN_ID;
@@ -174,6 +174,11 @@ export default async function handler(req, res) {
     }
 
     if (usedSubscriptionIds.has(subscriptionId)) {
+      res.status(409).json({ error: "Subscription has already been used" });
+      return;
+    }
+
+    if (await findBySubscriptionId(subscriptionId)) {
       res.status(409).json({ error: "Subscription has already been used" });
       return;
     }
